@@ -30,6 +30,7 @@
 #define _TOUCH_H_
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "hardware/i2c.h"
 #include "pico/time.h"
 
@@ -45,5 +46,6 @@ typedef struct{
 
 extern Touch_Struct TOUCH;
 
-void Touch_Read_State();
+bool Touch_Read_State(void);
+void Touch_Print_Last(void);
 #endif // !_TOUCH_H_

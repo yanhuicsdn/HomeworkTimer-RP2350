@@ -88,6 +88,9 @@ picotool load -v -x build/firmware/HomeworkTimer-RP2350.uf2 -f
 - 亮屏后按住右侧“长按解锁”约 1 秒，**松手后**解锁；短按不能解锁。
 - 锁屏页亮起 15 秒仍未解锁，会再次熄屏。
 - 长按实体电源键约 5 秒：释放电源保持，不是解锁操作。
+- 计时至少 1 秒后点击“完成本科”才计入统计；暂停不会保存，无需计满设定时长。
+- 周报时长按分钟四舍五入，不足 30 秒显示 0 分钟，但完成段数仍会增加。
+- 学习记录目前仅保存在 RAM，重启、断电或重新烧录后会清空。
 
 ## USB 串口
 
@@ -99,12 +102,17 @@ python3 tools/serial_console.py --command status --seconds 12
 python3 tools/serial_console.py --command 'time 2026-12-04 20:00:00'
 python3 tools/serial_console.py --command beep --seconds 3
 python3 tools/serial_console.py --command stop
+python3 tools/serial_console.py --command 'touch on' --seconds 32
 python3 tools/serial_console.py --port /dev/ttyACM0 --command status
 ```
 
 请将示例时间替换为当前本地时间。设备不联网自动校时；首次无效 RTC 时间
 以固件编译时间初始化。`status` 输出 RTC、电池、LVGL 内存和整帧传输统计。
 驱动显示 `audio ready` 不代表已确认扬声器实际发声。
+`touch on` 开启 30 秒触摸诊断，输出物理/逻辑坐标与读取错误计数；
+`touch off` 可提前关闭。触摸使用单点 8 字节数据包，短暂丢点不会立即拆断拖动，
+持续通信异常会取消本次手势而不是触发点击。
+单点模式下，成功读取但触点数不是 1 的数据包按无触点处理，避免松手后仍被判定为按下。
 
 ## 目录
 

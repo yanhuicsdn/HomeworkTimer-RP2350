@@ -31,6 +31,10 @@ static void run_command(const char *command)
         printf("LVGL free %u bytes, largest %u, audio %s\n", (unsigned)memory.free_size,
                (unsigned)memory.free_biggest_size, alarm_audio_available() ? "ready" : "unavailable");
         board_display_print_status();
+    } else if (strcmp(command, "touch on") == 0) {
+        board_display_trace_touch(true);
+    } else if (strcmp(command, "touch off") == 0) {
+        board_display_trace_touch(false);
     } else if (strcmp(command, "beep") == 0) {
         printf("Audio click: %d\n", alarm_audio_click());
     } else if (strcmp(command, "stop") == 0) {
@@ -50,7 +54,7 @@ static void run_command(const char *command)
         now.weekday = (study_monday_weekday(study_days_from_civil(year, month, day)) + 1) % 7;
         printf("Set RTC: %d\n", rtc_pcf85063_set(&now));
     } else if (command[0] != '\0') {
-        printf("Commands: status | time YYYY-MM-DD HH:MM:SS | beep | stop\n");
+        printf("Commands: status | time YYYY-MM-DD HH:MM:SS | beep | stop | touch on/off\n");
     }
 }
 

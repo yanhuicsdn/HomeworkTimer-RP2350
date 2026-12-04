@@ -30,15 +30,18 @@
 #include "DEV_Config.h"
 
 Touch_Struct TOUCH;
-uint8_t read_touchpad_cmd[11] = {0xb5, 0xab, 0xa5, 0x5a, 0x0, 0x0, 0x0, 0x0e, 0x0, 0x0, 0x0};
-uint8_t read_touchpad_data[32] = {0};
+static int s_write_result;
+static int s_read_result;
+static uint8_t read_touchpad_data[8];
+static const uint8_t read_touchpad_cmd[11] = {0xb5, 0xab, 0xa5, 0x5a, 0x0, 0x0, 0x0, 0x08, 0x0, 0x0, 0x0};
 
 /******************************************************************************
 function :	Send n byte of data to the specified register of TOUCH
 parameter:
 ******************************************************************************/
-static bool Touch_I2C_Write_nByte(uint8_t buf[], uint8_t len) {
-    return i2c_write_timeout_us(TOUCH_I2C_PORT, TOUCH_I2C_ADDR, buf, len, true, 10000) == len;
+static bool Touch_I2C_Write_nByte(const uint8_t buf[], uint8_t len) {
+    s_write_result = i2c_write_timeout_us(TOUCH_I2C_PORT, TOUCH_I2C_ADDR, buf, len, false, 10000);
+    return s_write_result == len;
 }
 
 /******************************************************************************
@@ -46,36 +49,42 @@ function :	Read n byte of data from the specified register of TOUCH
 parameter:
 ******************************************************************************/
 static bool Touch_I2C_Read_nByte(uint8_t buf[], uint8_t len) {
-    return i2c_read_timeout_us(TOUCH_I2C_PORT, TOUCH_I2C_ADDR, buf, len, false, 10000) == len;
+    s_read_result = i2c_read_timeout_us(TOUCH_I2C_PORT, TOUCH_I2C_ADDR, buf, len, false, 10000);
+    return s_read_result == len;
 }
 
 /******************************************************************************
 function :	Read the current status of TOUCH
 parameter:
 ******************************************************************************/
-void Touch_Read_State(){
-    if (!Touch_I2C_Write_nByte(read_touchpad_cmd,11) ||
-        !Touch_I2C_Read_nByte(read_touchpad_data,32)) {
-        TOUCH.Finger_Num = 0;
-        return;
+bool Touch_Read_State(void){
+    s_read_result = 0;
+    TOUCH = (Touch_Struct){0};
+    if (!Touch_I2C_Write_nByte(read_touchpad_cmd, sizeof(read_touchpad_cmd)) ||
+        !Touch_I2C_Read_nByte(read_touchpad_data, sizeof(read_touchpad_data))) {
+        return false;
     }
-    TOUCH.Finger_Num = read_touchpad_data[1]; 
-    uint16_t pointX;
-    uint16_t pointY;
-    pointX = (((uint16_t)read_touchpad_data[2] & 0x0f) << 8) | (uint16_t)read_touchpad_data[3];
-    pointY = (((uint16_t)read_touchpad_data[4] & 0x0f) << 8) | (uint16_t)read_touchpad_data[5];
-    if(pointX > 640) pointX = 640;
-    if(pointY > 172) pointY = 172;
-    TOUCH.Point1_x = pointY;
-    TOUCH.Point1_y = 640-pointX;
-    if(TOUCH.Finger_Num > 1)
-    {
-        pointX = (((uint16_t)read_touchpad_data[8] & 0x0f) << 8) | (uint16_t)read_touchpad_data[9];
-        pointY = (((uint16_t)read_touchpad_data[10] & 0x0f) << 8) | (uint16_t)read_touchpad_data[11];
-        if(pointX > 640) pointX = 640;
-        if(pointY > 172) pointY = 172;
-        TOUCH.Point2_x = pointY;
-        TOUCH.Point2_y = 640-pointX;
+    if (read_touchpad_data[1] != 1) {
+        return true;
     }
+    uint16_t point_x = ((uint16_t)(read_touchpad_data[2] & 0x0f) << 8) | read_touchpad_data[3];
+    uint16_t point_y = ((uint16_t)(read_touchpad_data[4] & 0x0f) << 8) | read_touchpad_data[5];
+    if (point_x > 640 || point_y > 172) {
+        return false;
+    }
+    if (point_x >= 640) point_x = 639;
+    if (point_y >= 172) point_y = 171;
+    TOUCH.Finger_Num = 1;
+    TOUCH.Point1_x = point_y;
+    TOUCH.Point1_y = 639 - point_x;
+    return true;
+}
+
+void Touch_Print_Last(void)
+{
+    printf("touch raw: write=%d read=%d data=%02x %02x %02x %02x %02x %02x %02x %02x\n",
+           s_write_result, s_read_result, read_touchpad_data[0], read_touchpad_data[1],
+           read_touchpad_data[2], read_touchpad_data[3], read_touchpad_data[4],
+           read_touchpad_data[5], read_touchpad_data[6], read_touchpad_data[7]);
 }
 

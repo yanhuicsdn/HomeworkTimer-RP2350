@@ -1,0 +1,15 @@
+.program alarm_i2s
+.side_set 2
+.wrap_target
+right_bits:
+    out pins, 1          side 2
+    jmp x-- right_bits   side 3
+    out pins, 1          side 0
+    set x, 30            side 1
+left_bits:
+    out pins, 1          side 0
+    jmp x-- left_bits    side 1
+    out pins, 1          side 2
+public entry:
+    set x, 30            side 3
+.wrap
